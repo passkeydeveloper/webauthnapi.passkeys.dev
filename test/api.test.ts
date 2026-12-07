@@ -69,12 +69,29 @@ describe('registration', () => {
     expect(options.pubKeyCredParams).toEqual([]);
   });
 
-  it('rejects invalid requests and algorithms the runtime cannot verify', async () => {
+  it('rejects invalid requests and unknown algorithms', async () => {
     const invalid = await api.createRegistrationOptions({ sessionId: 's1', ...registrationRequest, username: '' });
     expect(invalid).toMatchObject({ ok: false, fieldErrors: { username: expect.any(Array) } });
 
-    const pqc = await api.createRegistrationOptions({ sessionId: 's1', ...registrationRequest, algorithms: ['mldsa44'] });
-    expect(pqc).toMatchObject({ ok: false, fieldErrors: { algorithms: expect.any(Array) } });
+    const unknown = await api.createRegistrationOptions({ sessionId: 's1', ...registrationRequest, algorithms: ['es512'] as never });
+    expect(unknown).toMatchObject({ ok: false, fieldErrors: { 'algorithms.0': expect.any(Array) } });
+  });
+
+  it.each([
+    ['mldsa44', 'ML-DSA-44', -48, 'ML_DSA_44'],
+    ['mldsa65', 'ML-DSA-65', -49, 'ML_DSA_65'],
+    ['mldsa87', 'ML-DSA-87', -50, 'ML_DSA_87'],
+  ] as const)('registers and logs in with %s', async (algorithm, webCryptoName, coseAlg, coseName) => {
+    const authenticator = new VirtualAuthenticator('example.com', 'https://example.com', webCryptoName);
+    ok(await register('s1', authenticator, { algorithms: [algorithm] }));
+
+    const [credential] = ok(await api.getCredentials({ rpId: 'example.com', username: 'alice' }));
+    expect(credential.publicKey).toEqual({ kty: { id: 7, name: 'AKP' }, alg: { id: coseAlg, name: coseName } });
+
+    const options = ok(await api.createAuthenticationOptions({ sessionId: 's1', ...authenticationRequest, username: 'alice' }));
+    const response = await authenticator.authenticate(options);
+    const result = await api.verifyAuthenticationResponse({ ...rp, sessionId: 's1', username: 'alice', response });
+    expect(result.ok).toBe(true);
   });
 
   it('rejects session IDs that could collide in challenge store keys', async () => {
