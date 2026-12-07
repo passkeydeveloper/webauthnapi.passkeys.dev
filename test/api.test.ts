@@ -49,13 +49,13 @@ describe('registration', () => {
     const options = ok(await api.createRegistrationOptions({
       sessionId: 's1',
       ...registrationRequest,
-      algorithms: ['rs256', 'es256'],
+      algorithms: ['rs256', 'es384', 'es256'],
       attachment: 'platform',
       hints: ['hybrid'],
       discoverableCredential: 'required',
     }));
 
-    expect(options.pubKeyCredParams.map((p) => p.alg)).toEqual([-257, -7]);
+    expect(options.pubKeyCredParams.map((p) => p.alg)).toEqual([-257, -35, -7]);
     expect(options.authenticatorSelection).toMatchObject({
       authenticatorAttachment: 'platform',
       residentKey: 'required',

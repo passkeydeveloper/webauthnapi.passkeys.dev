@@ -1,10 +1,11 @@
 import { COSEALG } from '@simplewebauthn/server/helpers';
 
-export const ALGORITHMS = ['es256', 'rs256', 'ed25519', 'mldsa44', 'mldsa65', 'mldsa87'] as const;
+export const ALGORITHMS = ['es256', 'es384', 'rs256', 'ed25519', 'mldsa44', 'mldsa65', 'mldsa87'] as const;
 export type Algorithm = (typeof ALGORITHMS)[number];
 
 export const COSE_ALG_IDS: Record<Algorithm, number> = {
   es256: COSEALG.ES256,
+  es384: COSEALG.ES384,
   rs256: COSEALG.RS256,
   ed25519: COSEALG.EdDSA,
   mldsa44: COSEALG.ML_DSA_44,
@@ -15,6 +16,7 @@ export const COSE_ALG_IDS: Record<Algorithm, number> = {
 // How each algorithm is probed against this runtime's WebCrypto implementation
 const WEBCRYPTO_NAMES: Record<Algorithm, Record<string, unknown>> = {
   es256: { name: 'ECDSA', namedCurve: 'P-256' },
+  es384: { name: 'ECDSA', namedCurve: 'P-384' },
   rs256: {
     name: 'RSASSA-PKCS1-v1_5',
     modulusLength: 2048,
